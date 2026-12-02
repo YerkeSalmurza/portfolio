@@ -1,49 +1,86 @@
 # 🚑 Code Blue — Emergency Operations & Patient Flow Analytics
 
-Дашборд по работе приёмных отделений 11 больниц (NHS и частные): поток пациентов, узкие места от входа до начала лечения, загрузка коек, выгорание персонала и финансовый результат.
-
-> Выполнен в рамках **FP20 Analytics Challenge 38** (май–июнь 2026). Датасет — синтетический, предоставлен организаторами.
+A Tableau dashboard on the emergency departments of 11 NHS and private hospitals in the UK: patient flow, bottlenecks from arrival to treatment, bed occupancy, staff burnout and financial results.
 
 📊 **[Live Dashboard (Tableau Public) →](https://public.tableau.com/app/profile/yerke.salmurza/viz/CodeBlueEmergencyOperationsPatientFlowAnalytics/PatientFlowOverview)**
 
-**Стек:** `Tableau` `LOD Expressions` `Table Calculations` `Excel`
+**Stack:** `Tableau` `LOD Expressions` `Table Calculations` `Excel`
 
 ---
 
-## 📋 Общая структура
+## 🏆 About the challenge
 
-**Дашборды (3 шт.):**
-1. **Patient Flow Overview** — общая картина: визиты, ожидание, длительность пребывания, качество помощи
-2. **Patient Flow & Bottlenecks** — где теряется время: вход → триаж → лечение
-3. **Workforce, Capacity & Readiness** — койки, персонал, динамика год к году, финансы
+This project is based on the brief for **[FP20 Analytics Challenge 38](https://fp20analytics.com/live-challenge/)**, *Code Blue — Emergency Operations & Patient Flow Analytics*. FP20 Analytics runs open data visualization challenges: participants get a dataset and a business brief and build a report that answers it. Challenge 38 ran from 25 May to 29 June 2026, in collaboration with ZoomCharts.
 
-**На каждой странице:**
-- Глобальные фильтры: **Year**, **Region**, **Hospital Type**, **Hospital**
-- KPI-карточки: значение + сравнение последнего месяца с предыдущим (▲/▼) + спарклайн по месяцам
-- Кнопка **💡 Key insights** — всплывающая панель (show/hide container) с выводами и рекомендациями
-- Каждый график работает как фильтр (dashboard filter actions — 15 шт.)
-- Подзаголовок у каждого графика объясняет, как его читать («bars = visits · line = avg occupancy · click a month to filter»)
+I took the brief and dataset as a portfolio project and built the solution in Tableau.
+
+**The brief:** use analytics to understand operational performance, find pressure points and support better decisions. The analysis should show how emergency care performance affects patient outcomes, operational efficiency and resource coordination, and connect arrival patterns, triage demand, waiting times, treatment flow, bed capacity, staff workload and discharge to real outcomes: fewer bottlenecks, faster care pathways, better patient experience and operational readiness.
+
+**Dataset:** an Excel workbook with 11 sheets and ~32.6K rows (hospitals, departments, doctors, diagnoses, patients, regions, dates, patient visits, staff shifts, monthly financials) plus a data dictionary. Synthetic data provided by the organizers.
+
+**Requirements:**
+- All tools allowed (the ZoomCharts prize track required Power BI with ZoomCharts visuals)
+- Maximum 3 report pages
+- 16:9 canvas
+
+**Judging criteria:**
+| Criterion | Max points |
+|---|---|
+| How easy is it to understand the data? | 10 |
+| How easy is the report to use? | 14 |
+| How good is the design and is it suitable for its purpose? | 10 |
+
+### Key questions from the brief and where they are answered
+
+| # | Question | Where |
+|---|---|---|
+| 1 | How do beds change over time, and what trend patterns should leaders watch? | Overview: *Monthly visits and bed occupancy*; Workforce: *Average and peak bed occupancy* |
+| 2 | Which hospitals account for the highest activity, pressure or performance variation? | Overview: *Quality measures by hospital*; Bottlenecks: *Door to treatment vs network average* |
+| 3 | Which measures show the strongest improvement or decline? | MoM arrows on every KPI card; Workforce: *Treatment delay: 2024 vs 2025* |
+| 4 | Where are the biggest gaps, risks or inefficiencies in the process? | Bottlenecks: door → triage → treatment KPIs, *Treatment delay by severity level* |
+| 5 | Which groups or dimensions explain the biggest differences in performance? | Overview: *30-day readmission by hospital type*; Bottlenecks: *by payer*, *by season* |
+| 6 | How do key metrics compare across important business segments? | Filters by year, region, hospital type and hospital; cross-filtering on every chart |
+| 7 | Are there outliers or unusual patterns that need investigation? | Sandwell General across all three pages; *Arrivals by hour and day of week* heatmap |
+| 8 | Which factors are most connected to better or worse outcomes? | Workforce: *Staff burnout vs readmission rate*; Bottlenecks: *Satisfaction by treatment delay* |
+| 9 | Where are the strongest opportunities for operational improvement? | **Key insights** panel on each page |
+| 10 | What practical recommendations should leaders prioritise? | **Recommendations** in the Key insights panel (see below) |
 
 ---
 
-## 🗂️ Источник данных
+## 📋 Layout
 
-Excel-файл `Code Blue — Emergency Operations & Patient Flow Analytics_C38.xlsx` (11 листов, ~32.6K строк) → Tableau Extract (.hyper).
+**Dashboards (3):**
+1. **Patient Flow Overview:** visits, waiting time, length of stay and quality of care
+2. **Patient Flow & Bottlenecks:** where time is lost from arrival → triage → treatment
+3. **Workforce, Capacity & Readiness:** beds, staffing, year-on-year change and finances
 
-**Факт-таблицы:**
-- `Fact_Patient_Visits` — визиты: время прибытия, триажа, начала лечения, ожидание, задержка, LOS, исходы, удовлетворённость, жалобы
-- `Fact_Staffing` — смены: сверхурочные, отсутствия, индекс выгорания
-- `Fact_Financials` — помесячно по больницам: выручка, операционные расходы, загрузка коек, маржа
-
-**Справочники:** `Dim_Date`, `Dim_Hospital`, `Dim_Department`, `Dim_Doctor`, `Dim_Diagnosis`, `Dim_Patient`, `Dim_Region`
+**On every page:**
+- Global filters: **Year**, **Region**, **Hospital Type**, **Hospital**
+- KPI cards: value + last month vs previous month (▲/▼) + monthly sparkline
+- **💡 Key insights** button: a pop-up panel (show/hide container) with findings and recommendations
+- Every chart works as a filter (15 dashboard filter actions)
+- Each chart has a subtitle explaining how to read it ("bars = visits · line = avg occupancy · click a month to filter")
 
 ---
 
-## 🔗 Модель данных (Relationships)
+## 🗂️ Data source
 
-Логическая модель на relationships (не joins) — каждая факт-таблица агрегируется на своём уровне детализации.
+Excel file `Code Blue — Emergency Operations & Patient Flow Analytics_C38.xlsx` (11 sheets, ~32.6K rows) → Tableau Extract (.hyper).
 
-| Факт | Справочник | Условие |
+**Fact tables:**
+- `Fact_Patient_Visits`: visits with arrival, triage and treatment start times, waiting time, treatment delay, length of stay, outcomes, satisfaction, complaints
+- `Fact_Staffing`: shifts with overtime, absences, burnout index
+- `Fact_Financials`: monthly by hospital: revenue, operating cost, bed occupancy, margin
+
+**Dimensions:** `Dim_Date`, `Dim_Hospital`, `Dim_Department`, `Dim_Doctor`, `Dim_Diagnosis`, `Dim_Patient`, `Dim_Region`
+
+---
+
+## 🔗 Data model (Relationships)
+
+A logical model built on relationships (not joins), so each fact table is aggregated at its own level of detail.
+
+| Fact | Dimension | Condition |
 |---|---|---|
 | Fact_Patient_Visits | Dim_Date | `DATE([Arrival_DateTime]) = [Full_Date]` |
 | Fact_Staffing | Dim_Date | `[Shift_Date] = [Full_Date]` |
@@ -52,15 +89,15 @@ Excel-файл `Code Blue — Emergency Operations & Patient Flow Analytics_C38.
 | Fact_Patient_Visits, Fact_Staffing | Dim_Department | `[Department_ID]` |
 | Fact_Patient_Visits | Dim_Doctor / Dim_Diagnosis / Dim_Patient | `[Doctor_ID]` / `[Diagnosis_Category] = [Diagnosis_ID]` / `[Patient_ID]` |
 
-> `Fact_Financials` хранится на уровне «год + месяц», поэтому ключ даты собирается вычисляемым выражением прямо в relationship.
+> `Fact_Financials` is stored at year + month level, so the date key is built with an expression directly in the relationship.
 
 ---
 
-## 📐 Вычисляемые поля
+## 📐 Calculated fields
 
-### Логика «последний месяц vs предыдущий» (для всех KPI-карточек)
+### "Last month vs previous month" logic (used by every KPI card)
 
-Последний месяц определяется внутри выбранного года через FIXED LOD — карточки корректно работают при любом значении фильтра Year.
+The last month is found within the selected year with a FIXED LOD, so the cards work for any value of the Year filter.
 
 ```sql
 // Last Month
@@ -71,7 +108,7 @@ Excel-файл `Code Blue — Emergency Operations & Patient Flow Analytics_C38.
 DATEADD('month', -1, [Last Month])
 ```
 
-Для смен и финансов — аналогичные якоря:
+Same anchors for shifts and financials:
 ```sql
 // v2 Staff Last Month
 {FIXED YEAR([Shift_Date]) : MAX(DATETRUNC('month', [Shift_Date]))}
@@ -84,7 +121,7 @@ MAKEDATE([Year (Fact!Financials)], [Month (Fact!Financials)], 1)
 {FIXED [Year (Fact!Financials)] : MAX([v2 Fin Month])}
 ```
 
-Стрелки ▲/▼ — два отдельных поля, чтобы раскрасить их разными цветами:
+▲/▼ arrows are separate fields so each can have its own color:
 ```sql
 // Visits MoM Arrow Up
 IF [Visits MoM %] > 0 THEN "▲" END
@@ -95,13 +132,13 @@ IF [Visits MoM %] < 0 THEN "▼" END
 
 ---
 
-### Дашборд 1 — Patient Flow Overview
+### Dashboard 1 — Patient Flow Overview
 
-**Цель:** общий уровень нагрузки и качества помощи, сезонность, проблемные больницы.
+**Goal:** overall load and quality of care, seasonality, problem hospitals.
 
 ![Patient Flow Overview](screenshots/01_patient_flow_overview.png)
 
-**KPI-карточки:** Patient visits · Avg wait · Avg length of stay · Satisfaction · Mortality rate · 30-day readmission
+**KPI cards:** Patient visits · Avg wait · Avg length of stay · Satisfaction · Mortality rate · 30-day readmission
 
 ```sql
 // Visits Count
@@ -120,7 +157,7 @@ COUNTD(IF DATETRUNC('month', [Arrival_DateTime]) = DATEADD('month', -1, [Last Mo
 // Avg Wait Minutes
 AVG([Wait_Time_Minutes])
 
-// Median Wait Field — подпись под KPI: медиана показывает, что среднее «тянут» длинные ожидания
+// Median Wait Field — caption under the KPI: the median shows that long waits pull the average up
 MEDIAN([Wait_Time_Minutes])
 
 // Wait Last Month
@@ -137,7 +174,7 @@ AVG([Length_of_Stay_Hours])
 // Satisfaction Score Avg
 AVG([Satisfaction_Score])
 
-// Satisfaction MoM — разница в пунктах, а не %
+// Satisfaction MoM — difference in points, not %
 [Satisfaction Last Month] - [Satisfaction Prev Month]
 ```
 ```sql
@@ -147,29 +184,29 @@ AVG(INT([Mortality_Flag]))
 // Deaths
 SUM(INT([Mortality_Flag]))
 
-// Mortality MoM pp — изменение в процентных пунктах
+// Mortality MoM pp — change in percentage points
 ([Mortality Last Month] - [Mortality Prev Month]) * 100
 ```
 ```sql
 // Readmission Rate
 AVG(INT([Readmission_30_Days_Flag]))
 
-// Readmission vs Target — подсветка относительно цели NHS 11%
+// Readmission vs Target — highlight against the NHS 11% target
 IF [Readmission Rate] >= 0.11 THEN "Above target" ELSE "On target" END
 
 // Readmission MoM pp
 ([Readmission Last Month] - [Readmission Prev Month]) * 100
 ```
 
-**Графики:**
-- **Monthly visits and bed occupancy** — столбцы (визиты) + линия (средняя загрузка коек), пунктир — цель 85%
-- **Arrivals by hour and day of week** — heatmap
+**Charts:**
+- **Monthly visits and bed occupancy:** bars (visits) + line (average bed occupancy), dashed line = 85% target
+- **Arrivals by hour and day of week:** heatmap
   ```sql
   // Arrival Hour
   DATEPART('hour', [Arrival_DateTime])
   ```
-- **30-day readmission by hospital type** — оранжевым выделены типы выше цели NHS (`Readmission vs Target`)
-- **Time to treatment by department** — stacked bar: ожидание + задержка лечения
+- **30-day readmission by hospital type:** types above the NHS target are highlighted in orange (`Readmission vs Target`)
+- **Time to treatment by department:** stacked bar of waiting time + treatment delay
   ```sql
   // Avg Treatment Delay
   AVG([Treatment_Delay_Minutes])
@@ -177,7 +214,7 @@ IF [Readmission Rate] >= 0.11 THEN "Above target" ELSE "On target" END
   // Avg Time to Treatment
   [Avg Wait Minutes] + [Avg Treatment Delay]
   ```
-- **Quality measures by hospital** — highlight table по 5 метрикам, отсортирован по readmission. Столбцы-заголовки — служебные поля `MIN(1)` (`Readmission, %`, `Satisfaction`, `Mortality, %`, `Bed occupancy, %`, `Burnout index`), значения выводятся в тексте метки.
+- **Quality measures by hospital:** highlight table across 5 measures, sorted by readmission. The column headers are `MIN(1)` helper fields (`Readmission, %`, `Satisfaction`, `Mortality, %`, `Bed occupancy, %`, `Burnout index`); the values are shown as mark labels.
   ```sql
   // Bed Occupancy Rate Avg
   AVG([Bed_Occupancy_Rate])
@@ -188,13 +225,13 @@ IF [Readmission Rate] >= 0.11 THEN "Above target" ELSE "On target" END
 
 ---
 
-### Дашборд 2 — Patient Flow & Bottlenecks
+### Dashboard 2 — Patient Flow & Bottlenecks
 
-**Цель:** найти, на каком этапе (вход → триаж → лечение) теряется время и как ожидание влияет на опыт пациента.
+**Goal:** find the stage (arrival → triage → treatment) where time is lost, and how waiting affects patient experience.
 
 ![Patient Flow & Bottlenecks](screenshots/02_patient_flow_bottlenecks.png)
 
-**KPI-карточки:** Door to triage · Door to treatment · Long waits (> 4 ч) · Complaints
+**KPI cards:** Door to triage · Door to treatment · Waits over 4 hours · Complaint rate
 
 ```sql
 // v2 Door to Triage (min)
@@ -220,7 +257,7 @@ AVG(IIF([Treatment_Delay_Minutes] > 240, 1, 0))
 // v2 Long Waits Count
 SUM(IIF([Treatment_Delay_Minutes] > 240, 1, 0))
 
-// v2 LongWait MoM — в п.п.
+// v2 LongWait MoM — in pp
 ([v2 LongWait Last Month] - [v2 LongWait Prev Month]) * 100
 ```
 ```sql
@@ -231,20 +268,20 @@ AVG(INT([Complaint_Flag]))
 SUM(INT([Complaint_Flag]))
 ```
 
-**Графики:**
-- **Door to treatment vs network average** — отклонение больницы от среднего по сети (diverging bar)
+**Charts:**
+- **Door to treatment vs network average:** each hospital's deviation from the network average (diverging bar)
   ```sql
-  // v2 Network Door to Treatment — среднее по сети, не зависит от фильтра больницы
+  // v2 Network Door to Treatment — network average, not affected by the hospital filter
   AVG({FIXED YEAR([Arrival_DateTime]) : AVG(DATEDIFF('minute', [Arrival_DateTime], [Treatment_Start_DateTime]))})
 
   // v2 Door to Treatment vs Network
   [v2 Door to Treatment (min)] - [v2 Network Door to Treatment]
 
-  // v2 vs Network Sign — цвет: красный = медленнее, синий = быстрее
+  // v2 vs Network Sign — color: red = slower, blue = faster
   IF [v2 Door to Treatment vs Network] > 0 THEN "Slower than network" ELSE "Faster than network" END
   ```
-- **Treatment delay by severity level** — точки = больницы, reference line = среднее
-- **Satisfaction by treatment delay** — столбцы (визиты) + линия (удовлетворённость) по корзинам задержки
+- **Treatment delay by severity level:** dots = hospitals, reference line = average
+- **Satisfaction by treatment delay:** bars (visits) + line (satisfaction) by delay band
   ```sql
   // v2 Delay Band
   IF [Treatment_Delay_Minutes] < 30 THEN "1. <30 min"
@@ -253,33 +290,33 @@ SUM(INT([Complaint_Flag]))
   ELSEIF [Treatment_Delay_Minutes] < 240 THEN "4. 2-4 h"
   ELSE "5. >4 h" END
   ```
-- **Treatment delay by payer** и **by season** — горизонтальные столбцы
+- **Treatment delay by payer** and **by season:** horizontal bars
 
 ---
 
-### Дашборд 3 — Workforce, Capacity & Readiness
+### Dashboard 3 — Workforce, Capacity & Readiness
 
-**Цель:** связать нагрузку на персонал и койки с исходами и финансами, сравнить 2025 с 2024.
+**Goal:** connect staff and bed pressure with outcomes and finances, and compare 2025 with 2024.
 
 ![Workforce, Capacity & Readiness](screenshots/03_workforce_capacity_readiness.png)
 
-**KPI-карточки:** Bed occupancy · Burnout index · Overtime per shift · Net result
+**KPI cards:** Bed occupancy · Burnout index · Overtime per shift · Net result
 
 ```sql
-// v2 Peak Occupancy — подпись «highest hospital-month»
+// v2 Peak Occupancy — caption "highest hospital-month"
 MAX([Bed_Occupancy_Rate])
 
-// v2 Occupancy Last Month — по финансовому месяцу
+// v2 Occupancy Last Month — by financial month
 AVG(IF [v2 Fin Month] = [v2 Fin Last Month] THEN [Bed_Occupancy_Rate] END)
 
-// v2 Occupancy MoM — в п.п.
+// v2 Occupancy MoM — in pp
 ([v2 Occupancy Last Month] - [v2 Occupancy Prev Month]) * 100
 ```
 ```sql
-// v2 Burnout Last Month — по месяцу смены
+// v2 Burnout Last Month — by shift month
 AVG(IF DATETRUNC('month', [Shift_Date]) = [v2 Staff Last Month] THEN [Burnout_Risk_Index] END)
 
-// v2 Burnout Band — раскраска баров overtime
+// v2 Burnout Band — color of the overtime bars
 IF [Burnout Index Avg] >= 0.75 THEN "Critical (>=0.75)"
 ELSEIF [Burnout Index Avg] >= 0.55 THEN "Elevated"
 ELSE "Healthy" END
@@ -305,16 +342,16 @@ SUM([Revenue]) / 1000000
 (SUM(IF [v2 Fin Month] = [v2 Fin Last Month] THEN [Revenue] END)
  - SUM(IF [v2 Fin Month] = [v2 Fin Last Month] THEN [Operational_Cost] END)) / 1000000
 
-// v2 Net Result Sign — цвет: Loss / Surplus
+// v2 Net Result Sign — color: Loss / Surplus
 IF [v2 Net Result (GBP M)] < 0 THEN "Loss" ELSE "Surplus" END
 ```
 
-**Графики:**
-- **Staff burnout vs readmission rate** — scatter: пузырь = больница, размер = визиты, пунктиры — пороги (burnout 0.75, readmission 20%)
-- **Average and peak bed occupancy** — бар = средняя загрузка, точка = пиковый месяц, пунктир — 85%
-- **Treatment delay: 2024 vs 2025** — dumbbell chart: серая точка — 2024, цветная — 2025
+**Charts:**
+- **Staff burnout vs readmission rate:** scatter: bubble = hospital, size = visits, dashed lines = thresholds (burnout 0.75, readmission 20%)
+- **Average and peak bed occupancy:** bar = average occupancy, dot = busiest month, dashed line = 85%
+- **Treatment delay: 2024 vs 2025:** dumbbell chart: grey dot = 2024, colored dot = 2025
   ```sql
-  // v2 Delay 2024 / v2 Delay 2025 — FIXED по больнице, чтобы оба года были в одной строке
+  // v2 Delay 2024 / v2 Delay 2025 — FIXED by hospital so both years sit on the same row
   AVG({FIXED [Hospital_Name] : AVG(IF YEAR([Arrival_DateTime]) = 2024 THEN [Treatment_Delay_Minutes] END)})
   AVG({FIXED [Hospital_Name] : AVG(IF YEAR([Arrival_DateTime]) = 2025 THEN [Treatment_Delay_Minutes] END)})
 
@@ -324,30 +361,30 @@ IF [v2 Net Result (GBP M)] < 0 THEN "Loss" ELSE "Surplus" END
   // v2 Delay YoY Direction
   IF [v2 Delay YoY %] > 0 THEN "Slower in 2025" ELSE "Faster in 2025" END
   ```
-- **Overtime per shift by hospital** — цвет по `v2 Burnout Band`
-- **Net financial result by hospital** — цвет по `v2 Net Result Sign`
+- **Overtime per shift by hospital:** colored by `v2 Burnout Band`
+- **Net financial result by hospital:** colored by `v2 Net Result Sign`
 
 ---
 
-## 💡 Ключевые выводы (панель Key insights)
+## 💡 Key findings (Key insights panel)
 
-- **Readmission — главная проблема:** 17.0% при цели NHS 11%; разрыв между типами больниц — 10× (33.1% vs 3.4%).
-- **Sandwell General** — аутлайер по всем метрикам: худшие readmission (33.1%), mortality (6.1%), satisfaction (28.9), burnout (0.96), загрузка коек до 102%.
-- **Узкое место — этап триаж → лечение:** ~¾ ожидания приходится на время после триажа. Door to treatment различается в ~5 раз (~43 мин vs ~227 мин).
-- **Ожидание бьёт по опыту пациента:** satisfaction падает с 75 (< 30 мин) до 40 (> 4 ч), доля жалоб растёт с 3% до 20%.
-- **Выгорание персонала — сильнейший предиктор readmission** (r = 0.92 на уровне больница-месяц).
-- **Сезонность:** январь–март — +53% визитов и ~78% загрузки коек против 46% в остальные месяцы; зима добавляет ~23 мин к задержке лечения.
+- **Readmission is the main problem:** 17.0% vs the NHS target of 11%; the gap between hospital types is 10× (33.1% vs 3.4%).
+- **Sandwell General** is the outlier on every measure: highest readmission (33.1%) and mortality (6.1%), lowest satisfaction (28.9), highest burnout (0.96), bed occupancy up to 102%.
+- **The bottleneck is triage → treatment:** about ¾ of the wait happens after triage. Door to treatment varies about 5× across hospitals (~43 min vs ~227 min).
+- **Waiting drives experience:** satisfaction falls from 75 (under 30 min) to 40 (over 4 h); complaints rise from 3% to 20%.
+- **Staff burnout is the strongest predictor of readmissions** (r = 0.92 at hospital-month level).
+- **Seasonality:** January–March brings +53% visits and ~78% bed occupancy vs 46% in the rest of the year; winter adds ~23 minutes to treatment delay.
 
-**Рекомендации:**
-1. План восстановления для Sandwell: перераспределить персонал из больниц с низким выгоранием, fast-track для severity 1–2.
-2. Сетевой стандарт: door to treatment ≤ 60 мин; отслеживать долю ожиданий > 2 ч.
-3. Зимний план с 1 декабря: 85% загрузки — триггер эскалации; гибкие смены на 08:00–12:00.
-4. Burnout ≥ 0.75 — ранний сигнал роста readmission.
-5. Пересмотреть модель финансирования сельских больниц, работающих в убыток.
+**Recommendations:**
+1. Sandwell recovery plan: move staff from low-burnout sites, fast-track severity 1–2.
+2. Network standard: door to treatment ≤ 60 min; track the share of waits over 2 h.
+3. Winter plan from 1 December: 85% occupancy as the escalation trigger; flex rotas for 08:00–12:00.
+4. Use burnout ≥ 0.75 as an early warning for readmissions.
+5. Review the funding model of rural sites running at a loss.
 
 ---
 
-## 📁 Файлы
+## 📁 Files
 
-- [`Code Blue Patient Flow Dashboard.twbx`](Code%20Blue%20Patient%20Flow%20Dashboard.twbx) — упакованная книга Tableau (открывается в Tableau Public / Desktop)
-- [`screenshots/`](screenshots/) — скриншоты дашбордов
+- [`Code Blue Patient Flow Dashboard.twbx`](Code%20Blue%20Patient%20Flow%20Dashboard.twbx): packaged Tableau workbook (opens in Tableau Public / Desktop)
+- [`screenshots/`](screenshots/): dashboard screenshots

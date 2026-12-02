@@ -151,11 +151,16 @@
       transition: color .2s, background .2s;
     }
     .tab-btn:hover { color: var(--text); }
-    .tab-btn .dot { width: 8px; height: 8px; border-radius: 50%; }
-    .tab-btn[data-tool="all"] .dot { background: linear-gradient(135deg, var(--pbi) 50%, var(--tab) 50%); }
-    .tab-btn[data-tool="powerbi"] .dot { background: var(--pbi); }
-    .tab-btn[data-tool="tableau"] .dot { background: var(--tab); }
-    .tab-btn[aria-selected="true"] { background: var(--surface2); color: var(--text); }
+    .tab-btn .icon { width: 18px; height: 18px; flex-shrink: 0; opacity: .55; transition: opacity .2s; }
+    .tab-btn[data-tool="powerbi"] { --tool: var(--pbi); }
+    .tab-btn[data-tool="tableau"] { --tool: var(--tab); }
+    .tab-btn .icon { color: var(--tool); }
+    .tab-btn:hover .icon { opacity: .85; }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface2); color: var(--text);
+      box-shadow: inset 0 -2px 0 var(--tool);
+    }
+    .tab-btn[aria-selected="true"] .icon { opacity: 1; }
     .tab-btn .count { font-size: 0.7rem; color: var(--muted); }
 
     .panel[hidden] { display: none; }
@@ -321,14 +326,24 @@
         <h2>Dashboards</h2>
       </div>
       <div class="tabs" role="tablist" aria-label="BI tool">
-        <button class="tab-btn" role="tab" data-tool="all" aria-selected="true" aria-controls="project-grid">
-          <span class="dot"></span>All <span class="count mono"></span>
-        </button>
-        <button class="tab-btn" role="tab" data-tool="powerbi" aria-selected="false" aria-controls="project-grid">
-          <span class="dot"></span>Power BI <span class="count mono"></span>
+        <button class="tab-btn" role="tab" data-tool="powerbi" aria-selected="true" aria-controls="project-grid">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <rect x="3" y="13" width="4.5" height="8" rx="1.2"/>
+            <rect x="9.75" y="8" width="4.5" height="13" rx="1.2"/>
+            <rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/>
+          </svg>
+          Power BI <span class="count mono"></span>
         </button>
         <button class="tab-btn" role="tab" data-tool="tableau" aria-selected="false" aria-controls="project-grid">
-          <span class="dot"></span>Tableau <span class="count mono"></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <rect x="10.75" y="5" width="2.5" height="14" rx=".6"/>
+            <rect x="5" y="10.75" width="14" height="2.5" rx=".6"/>
+            <rect x="4.25" y="2" width="1.5" height="6" rx=".4"/><rect x="2" y="4.25" width="6" height="1.5" rx=".4"/>
+            <rect x="18.25" y="2" width="1.5" height="6" rx=".4"/><rect x="16" y="4.25" width="6" height="1.5" rx=".4"/>
+            <rect x="4.25" y="16" width="1.5" height="6" rx=".4"/><rect x="2" y="18.25" width="6" height="1.5" rx=".4"/>
+            <rect x="18.25" y="16" width="1.5" height="6" rx=".4"/><rect x="16" y="18.25" width="6" height="1.5" rx=".4"/>
+          </svg>
+          Tableau <span class="count mono"></span>
         </button>
       </div>
     </div>
@@ -346,7 +361,7 @@
               <h3 class="card-title">Code Blue — Emergency Operations &amp; Patient Flow</h3>
             </div>
             <p class="card-desc">
-              Three-page dashboard for <strong>FP20 Analytics Challenge 38</strong>.
+              Three-page portfolio dashboard built on the brief of <strong>FP20 Analytics Challenge 38</strong>.
               Emergency care operations of 11 NHS and private hospitals in the UK, Jan 2024 – Dec 2025:
               patient flow overview, door-to-treatment bottlenecks, and workforce, bed capacity and
               finances. LOD-based month-over-month KPI cards and a Key insights panel with recommendations.
@@ -474,20 +489,20 @@
     var cards = document.querySelectorAll('#project-grid .card');
     buttons.forEach(function (b) {
       var t = b.dataset.tool, n = 0;
-      cards.forEach(function (c) { if (t === 'all' || c.dataset.tool === t) n++; });
+      cards.forEach(function (c) { if (c.dataset.tool === t) n++; });
       b.querySelector('.count').textContent = n;
     });
     function select(tool, push) {
       buttons.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tool === tool); });
-      cards.forEach(function (c) { c.hidden = !(tool === 'all' || c.dataset.tool === tool); });
-      if (push) history.replaceState(null, '', tool === 'all' ? location.pathname : '#' + tool);
+      cards.forEach(function (c) { c.hidden = c.dataset.tool !== tool; });
+      if (push) history.replaceState(null, '', '#' + tool);
     }
     buttons.forEach(function (b) {
       b.addEventListener('click', function () { select(b.dataset.tool, true); });
     });
     function fromHash() {
       var h = location.hash.replace('#', '');
-      select(h === 'tableau' || h === 'powerbi' ? h : 'all', false);
+      select(h === 'tableau' ? 'tableau' : 'powerbi', false);
     }
     window.addEventListener('hashchange', fromHash);
     fromHash();
