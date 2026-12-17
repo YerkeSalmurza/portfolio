@@ -1,8 +1,8 @@
 # 📈 Sales Performance Dashboard
 
-Dashboard for tracking sales plan execution and forecasting year-end performance across key products, regions, and time periods.
+Dashboard for tracking sales plan execution and forecasting year-end results for four retail banking products, by region and month.
 
-📊 **[Live Dashboard →](https://app.powerbi.com/view?r=eyJrIjoiNDAzYWFmM2EtZjQzOC00OWUyLWE1ZGYtYzRlYzkzZjg4NDAyIiwidCI6ImRjY2FmMmM3LWI2NjgtNGIwZS1hMzg0LWYyNGY1MTQyMzNiYiJ9)**
+📊 **[Live Dashboard →](https://app.powerbi.com/view?r=eyJrIjoiZWFiOWI1ZmYtNDBkMC00OGQyLWIzYWEtZmQ4NmJhOWQxOTJhIiwidCI6IjFjYTAzN2MwLTdjOGUtNDM5MS05YThiLTM0ZDMxMzdmN2EwNyJ9)**
 
 🔒 Synthetic dataset based on real business logic. DAX measures and data model available on GitHub.
 
@@ -10,31 +10,45 @@ Dashboard for tracking sales plan execution and forecasting year-end performance
 
 ---
 
+## 🎯 Goal
+
+The sales network sells four products: **Credit Cards (KK), Secured Loans (ZK), Cash Loans (KN) and Deposits (Dep)**. Each product has its own plan and its own sales table. The dashboard puts them on one screen so a sales manager can see:
+
+1. how far each product is from its plan (volume and %);
+2. the **year-end forecast** based on the run rate per working day (holidays excluded; a working Saturday counts as 0.25 of a day);
+3. which months and regions pulled a product up or down (Period and Region slicers).
+
+A **Table view** page (button in the top right) shows the same numbers as a compact table with a status for each product: on track / at risk / behind.
+
+---
+
+## 💡 Key Findings (FY 2026)
+
+- **Overall the plan is 118% done**: 507,470 products sold against a target of 429,854 (**+77,616**).
+- **Deposits over-delivered the most**: 216,920 vs 149,987 (144.6%). Deposits were above plan in every month, and in December they reached 225% of the monthly plan. The plan for this product looks too low and should be reviewed for next year.
+- **Credit Cards (104.8%) and Cash Loans (105.7%) are above plan**, but both had weak months: Credit Cards fell to 66% in February and to 81–92% in Oct–Dec; Cash Loans fell to 79–94% in Oct–Dec. Q4 is the risk period for both lending products.
+- **Secured Loans is the only product below plan**: 18,031 vs 20,707 (87.1%, **−2,676**). It was under plan in 11 of 12 months (only January hit 122%), so this is a steady problem, not a one-off dip.
+- **Takeaway:** the overall 118% hides a problem. The surplus comes from deposits, while the secured-loan gap needs its own action (pricing, product terms or sales targets by region).
+
+---
+
 ## 🗂️ Overview
 
 **Pages:**
-- **Sales Targets** — plan vs actual summary table across all products and regions
-- **Target Performance** — KPI cards per product with gauge, plan execution, and forecast
+- **Target Performance**: four product cards (actual, gauge with plan execution %, gap to plan, forecast % and forecast) and four combo charts with plan vs actual and plan execution % by month
+- **Table view**: plan vs actual by product with % complete, gap to plan, forecast % and status colours; opened with the *Table view* button, back with *Back to dashboard*
 
-**Filters (on every page):**
-- Period (month)
-- Quarter
-- Region
-
-**Header:**
-- `Data as of: DD-Mon-YYYY` — date of the latest record in the dataset
-- `Key Indicators by: DD-Mon-YYYY` — dynamic page title
-- Dynamic filter label — shows active filter selections
+**Filters (on every page):** Period (month) and Region
 
 ---
 
 ## 📸 Screenshots
 
-### Sales Targets
-![Sales Targets](screenshots/sales_target.png)
-
 ### Target Performance
 ![Target Performance](screenshots/target_performance.png)
+
+### Table View
+![Table View](screenshots/table_view.png)
 
 ### Power Query Structure
 ![Power Query](screenshots/Power_Query.png)
@@ -49,10 +63,9 @@ Dashboard for tracking sales plan execution and forecasting year-end performance
 ![Relationships Part 2](screenshots/Relationtip_2.png)
 
 ---
-
 ## 🔄 Power Query — Data Sources
 
-All data is loaded from Excel files via Power Query. Queries are organized into groups:
+All data is loaded from one Excel workbook (`Datasets 2026.xlsx`, one sheet per table) via Power Query. Queries are organized into groups:
 
 **Products:**
 
@@ -125,7 +138,7 @@ DimRegion = SUMMARIZE(DimDivisons, DimDivisons[REGION])
 ```dax
 Calendar =
 ADDCOLUMNS(
-    CALENDAR(DATE(2024, 1, 1), DATE(2024, 12, 31)),
+    CALENDAR(DATE(2026, 1, 1), DATE(2026, 12, 31)),
     "Year",        YEAR([Date]),
     "Month",       FORMAT([Date], "mmm"),
     "MonthNumber", MONTH([Date]),
@@ -459,6 +472,33 @@ IF(
 ```
 
 > Dynamically reflects active filters. If nothing is selected, displays "all periods, all quarters, all regions".
+
+---
+
+### 📋 Table View Measures
+
+The table sums the product measures over the `KPI` rows, so one visual shows all four products and a correct total:
+```dax
+TV Actual = SUMX(VALUES('KPI'[Order]), [2. KPI Fact])
+TV Target = SUMX(VALUES('KPI'[Order]), [1. KPI PLan])
+TV Forecast = SUMX(VALUES('KPI'[Order]), [7. KPI Forecast])
+TV Complete % = DIVIDE([TV Actual], [TV Target])
+TV Forecast % = DIVIDE([TV Forecast], [TV Target])
+TV Gap = [TV Actual] - [TV Target]
+```
+Status by forecast: ≥ 100% on track, 90–100% at risk, below 90% behind:
+```dax
+TV Status Level =
+VAR f = [TV Forecast %]
+RETURN IF(HASONEVALUE('KPI'[KPI]) && NOT ISBLANK(f), IF(f >= 1, 3, IF(f >= 0.9, 2, 1)))
+
+TV Status =
+SWITCH([TV Status Level], 3, UNICHAR(9650) & "  on track", 2, UNICHAR(9679) & "  at risk", 1, UNICHAR(9660) & "  behind")
+
+TV Status Colour =
+VAR f = [TV Forecast %]
+RETURN IF(ISBLANK(f), "#1F2430", IF(f >= 1, "#2E9E6B", IF(f >= 0.9, "#B8860B", "#D04E5C")))
+```
 
 ---
 

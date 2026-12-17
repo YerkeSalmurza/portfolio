@@ -1,44 +1,54 @@
 # 📊 KPI Sales Tracker Dashboard
 
-## 📋 Business Objective
-The main objective of this dashboard is to **track sales plan execution** across regions and months, and to **forecast the final year-end performance** based on actual results and working days passed.
-
-📊 **[Live Dashboard →](https://app.powerbi.com/view?r=eyJrIjoiYjU0MjdiYWYtZTUxMy00NGFlLWJkNmQtOTcwZjhmNGI5NGVmIiwidCI6ImRjY2FmMmM3LWI2NjgtNGIwZS1hMzg0LWYyNGY1MTQyMzNiYiJ9)**
+📊 **[Live Dashboard →](https://app.powerbi.com/view?r=eyJrIjoiZjZhNjZhNDAtNWMzZC00N2I3LTg4NzctMTkyMzBhYzVjODZhIiwidCI6IjFjYTAzN2MwLTdjOGUtNDM5MS05YThiLTM0ZDMxMzdmN2EwNyJ9)**
 
 🔒 Synthetic dataset based on real business logic. DAX measures and data model available on GitHub.
+
+**Stack:** `Power BI` `DAX` `Power Query` `Excel`
+
+---
+
+## 🎯 Goal
+
+Give regional sales management one place to answer three questions every day:
+
+1. **Are we on plan?** Plan vs actual for 18 regions of Kazakhstan, by month and for the year.
+2. **Who leads and who lags?** Regions ranked by volume, with the leaders and outsiders highlighted.
+3. **Where will we land?** A run-rate forecast that counts only **working days** (public holidays and weekends excluded), so the manager sees which regions will miss the plan while there is still time to act.
+
+Each KPI card also shows the change vs the previous month (MoM), so the trend is visible without opening another page.
+
+---
+
+## 💡 Key Findings (FY 2026, data as of 31 Dec)
+
+- **The plan was 95.5% complete**: 155,976 sales against a plan of 163,414, a gap of **−7,438**.
+- **Only 6 of 18 regions hit the plan**: Pavlodar (111.6%), Petropavl (105.7%), Karaganda (105.3%), Taldykorgan (102.8%), Zhezkazgan (102.3%) and Kostanay (100.9%).
+- **The biggest regions drive the gap.** Almaty (94.7%, −1,735), Astana (92.0%, −1,657) and Shymkent (88.6%, −1,556) together miss 4,948 sales, two thirds of the total gap. Fixing the top 3 matters more than pushing small regions.
+- **Bottom 3 by completion:** Aktau (86.3%), Kokshetau (87.1%) and Kyzylorda (87.3%).
+- **January is the weakest month by volume** (8,241 sales), and **April has the lowest completion** (91%). March came closest to plan (99%). From July on, monthly completion stayed at 92–97%, so there was no catch-up at year end.
+- **Sales are concentrated:** Almaty and Astana make up 32% of all sales.
 
 ---
 
 ## 📸 Dashboard Pages
 
-Navigation menu allows users to easily switch between analytical views:
-
-![Navigation](screenshots/Navigation.png)
+The header holds navigation buttons (Plan vs Actual · Rate · Forecast), the Month and Region slicers and a `Last data for:` badge.
 
 ### 1. Plan vs Actual
-Comparison of planned vs actual KPI values by region (top chart) and by month (bottom chart).
-Tooltips enabled. Edit interactions activated — visuals dynamically respond to slicer selections.
-Interactive filters: Month, Region.
+Six KPI cards on the left (Plan, Actual, % Completion, Completion gap, Forecast %, Forecast), each with a MoM change. On the right: plan vs actual with % completion by region (top) and by month (bottom). Tooltips are enabled and visuals respond to the slicers.
 
 ![Plan vs Actual](screenshots/01_plan-vs-actual.png)
 
 ### 2. Rate
-KPI rate breakdown by region. Top 3 regions highlighted in blue, bottom 2 in red.
-Tooltips enabled. Edit interactions enabled. Responsive to Month and Region filters.
+Sales volume by region and by month. The top 3 regions are highlighted in blue and the bottom 2 in red; the colour is calculated with DAX (`Sales Region Colour HEX`).
 
 ![Rate](screenshots/02_rate.png)
 
 ### 3. Forecast
-Displays forecasted KPI values alongside actuals. Bottom 3 underperforming regions highlighted.
-Forecast logic visualized per period. Tooltips enabled.
+A banner lists the bottom 3 regions by forecast. Below it, a table by region shows plan, actual, % completion, remaining volume, forecast %, forecast, working days, days passed, remaining days and the rank with an emoji indicator.
 
 ![Forecast](screenshots/03_forecast.png)
-
-### 4. Pivot
-Detailed KPI pivot table — pure data view. No visual charts.
-Supports full filtering by Month and Region. Edit interactions enabled.
-
-![Pivot](screenshots/04_pivot.png)
 
 ---
 
@@ -53,8 +63,8 @@ All data sources are in Excel format — this is a sample dataset.
 - `DimRegion` — used to link plan and actual data, and also used in filters
 
 **Fact tables:**
-- `Plan` — contains planned values for 2025 by region and date
-- `Sales` — contains actual sales data for 2025
+- `Plan` — contains planned values for 2026 by region and date
+- `Sales` — contains actual sales data for 2026
 
 There were only a few transformations applied in Power Query. Only the **Plan** table was transformed using the **Unpivot Other Columns** function to convert monthly columns into rows with a unified "Date" and "Plan" structure.
 
@@ -191,21 +201,40 @@ SUM(holiday_calendar[Work Day Flag])
 ```
 ```dax
 Work Days Passed =
-VAR Yesterday = TODAY() - 1
-RETURN
 CALCULATE(
     [Work Days Count],
-    FILTER(
-        'Calendar',
-        'Calendar'[Date] <= Yesterday &&
-        'Calendar'[DateWithData] = TRUE()
-    )
+    KEEPFILTERS('Calendar'[DateWithData] = TRUE())
 )
+```
+Work days are counted up to the **last date with sales data** (not up to `TODAY()`), so the forecast stays correct when the dataset is loaded in advance or refreshed with a delay.
+
+---
+
+### 3. Month-over-Month (MoM) Measures
+
+The KPI cards compare the selected month with the previous one. For sales, the current month is cut at the last date with data and compared with the **same number of days** of the previous month, so a half-finished month is not compared with a full one:
+```dax
+MoM Sales % =
+VAR _maxData = CALCULATE(MAX(Sales[DOG_FROMDATE]), REMOVEFILTERS('Calendar'))
+VAR _curEnd = MIN(MAX('Calendar'[Date]), _maxData)
+VAR _curStart = DATE(YEAR(_curEnd), MONTH(_curEnd), 1)
+VAR _curMonthEnd = EOMONTH(_curStart, 0)
+VAR _prevStart = EDATE(_curStart, -1)
+VAR _prevMonthEnd = EOMONTH(_prevStart, 0)
+VAR _prevEnd = IF(_curEnd = _curMonthEnd, _prevMonthEnd, EDATE(_curEnd, -1))
+VAR _cur = CALCULATE([Sales], DATESBETWEEN('Calendar'[Date], _curStart, _curEnd), REMOVEFILTERS('Calendar'))
+VAR _prev = CALCULATE([Sales], DATESBETWEEN('Calendar'[Date], _prevStart, _prevEnd), REMOVEFILTERS('Calendar'))
+RETURN IF(NOT ISBLANK(_prev), DIVIDE(_cur - _prev, _prev))
+```
+The same pattern is used for `MoM Plan %`, `MoM Plan Execution`, `MoM Plan Execution pp` (change of completion in percentage points) and `MoM Forecast pp`. Each has a colour measure (red / green / amber) for conditional formatting:
+```dax
+MoM Sales Colour HEX =
+IF([MoM Sales %] < 0, "#DE6A73", IF([MoM Sales %] > 0, "#35AE78", "#D4AF37"))
 ```
 
 ---
 
-### 3. UX/UI Measures
+### 4. UX/UI Measures
 ```dax
 AntiTop3_KK_Forecast_Text =
 VAR CurrentPeriod = SELECTEDVALUE(Calendar[Period], "for the entire period")

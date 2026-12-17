@@ -1,0 +1,6 @@
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+# local working files
+**/_backup/
+**/_mockup/
+*(copy)*.pbix
